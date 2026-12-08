@@ -1,0 +1,5 @@
+-r requirements-demo.txt
+openai>=1.40
+socksio>=1.0
+torch>=2.1
+transformers>=4.40

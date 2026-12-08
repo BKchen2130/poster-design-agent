@@ -1,0 +1,10 @@
+type,query,expected,library,note
+text,暖纸色的校园建筑插画和左侧竖排标题,展览/ref-a.jpg,demo,文字检索
+text,朱红色大色块和叠放的档案纸页,展览/ref-b.jpg,demo,文字检索
+text,蓝绿色建筑在上方展名在下方,展览/ref-c.jpg,demo,文字检索
+image,datasets/examples/campus.jpg,展览/ref-a.jpg,demo,库外查询图与校园建筑参考
+text,霓虹紫色电竞赛车与金属字体,,demo,反例用于观测分数
+knowledge,严格网格 左对齐 无衬线 客观摄影,瑞士国际主义风格,,词条检索
+knowledge,斜向构图 红黑配色 照片蒙太奇,俄国构成主义,,词条检索
+knowledge,几何化的传统纹样 大面积平涂色块 留白,日本现代平面设计,,词条检索
+knowledge,巴洛克教堂的穹顶结构,,,反例用于观测分数

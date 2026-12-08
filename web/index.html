@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>海报 Agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232D5A4C'/%3E%3Crect x='9' y='5' width='14' height='22' fill='%23fff'/%3E%3Crect x='11' y='8' width='10' height='4' fill='%231E2023'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#FAFAF8; --ground:#E6E7E3; --rule:#D6D7D2; --rule-soft:#E8E9E5;
+  --ink:#1E2023; --ink-2:#5C6066; --ink-3:#8B8F94;
+  --mat:#2D5A4C; --mat-line:rgba(255,255,255,.07); --mat-line-2:rgba(255,255,255,.15);
+  --cyan:#0096D6; --amber:#A8650F; --red:#C2362B; --green:#2E7D4F;
+  --ui: "PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px/1.5 var(--ui);color:var(--ink);background:var(--ground);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+[hidden]{display:none!important}
+h2{font-size:14px;font-weight:600;margin:0 0 4px}
+h3{font-size:13px;font-weight:600;margin:16px 0 6px}
+.hint{color:var(--ink-3);font-size:12px;margin:0 0 8px}
+.muted{color:var(--ink-3)}
+
+/* ---------- 顶栏 ---------- */
+.top{height:46px;display:flex;align-items:center;gap:24px;padding:0 16px;background:var(--paper);border-bottom:1px solid var(--rule)}
+.brand{font-weight:700;font-size:15px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:14px;height:18px;border:1.5px solid var(--ink);position:relative;display:inline-block}
+.brand i::after{content:"";position:absolute;left:2px;right:2px;top:3px;height:4px;background:var(--ink)}
+.tabs{display:flex;gap:2px;height:100%}
+.tabs button{border:0;background:none;padding:0 14px;height:100%;color:var(--ink-2);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.status{margin-left:auto;display:flex;gap:14px;font-size:12px;color:var(--ink-2)}
+.status button{border:0;background:none;padding:0;color:inherit;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3);display:inline-block}
+.dot.ok{background:var(--green)} .dot.no{background:var(--amber)}
+
+main{height:calc(100% - 46px)}
+.tab{display:none;height:100%}
+.tab.on{display:grid}
+
+/* ---------- 创作页 ---------- */
+#tab-create{grid-template-columns:300px minmax(0,1fr) 340px}
+.left,.right{background:var(--paper);min-height:0;display:flex;flex-direction:column}
+.left{border-right:1px solid var(--rule)}
+.right{border-left:1px solid var(--rule)}
+.scroll{overflow:auto;flex:1;min-height:0}
+.blk{padding:14px 16px 16px;border-bottom:1px solid var(--rule-soft)}
+.blk h2{display:flex;align-items:baseline;gap:8px}
+.blk h2 .n{font-size:12px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.banner{margin:12px 16px 0;padding:8px 10px;border-left:3px solid var(--amber);background:#F6EFE3;font-size:12px;color:#5B4210}
+.banner a{color:inherit;font-weight:600}
+.runtime-tip{margin:8px 0 12px;overflow-wrap:anywhere;line-height:1.55}
+.runtime-tip code{display:block;margin-top:6px;white-space:pre-wrap;user-select:all;font-size:11px}
+
+.drop{display:block;border:1px dashed #B8BAB4;padding:14px 10px;text-align:center;color:var(--ink-2);cursor:pointer;background:#fff}
+.drop.over{border-color:var(--cyan);background:#EEF8FC}
+.ref{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule-soft)}
+.ref:last-child{border-bottom:0}
+.ref img{width:56px;height:74px;object-fit:cover;background:#ddd;border:1px solid var(--rule)}
+.ref .sum{font-size:12px;line-height:1.45}
+.ref .st{font-size:11px;color:var(--ink-3)}
+.ref .st.err{color:var(--red)}
+.ref .acts{display:flex;gap:10px;margin-top:4px}
+.linkbtn{border:0;background:none;padding:0;color:var(--ink-2);font-size:12px;text-decoration:underline;text-underline-offset:2px}
+.linkbtn:hover{color:var(--ink)}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tag{font-size:11px;padding:0 6px;border:1px solid var(--rule);color:var(--ink-2);background:#fff}
+details.prof{margin-top:6px;font-size:12px}
+details.prof summary{cursor:pointer;color:var(--ink-2)}
+details.prof dl{display:grid;grid-template-columns:52px 1fr;gap:2px 8px;margin:6px 0 0}
+details.prof dt{color:var(--ink-3)} details.prof dd{margin:0}
+
+/* 潘通色卡式色块 */
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.chip{width:34px;border:1px solid var(--rule);background:#fff;padding:0;cursor:default}
+.chip i{display:block;height:22px}
+.chip b{display:block;font-weight:400;font-size:8.5px;line-height:13px;text-align:center;color:var(--ink-2);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+button.chip{cursor:pointer}
+button.chip.on{outline:2px solid var(--cyan);outline-offset:1px}
+
+.field{display:block;margin:0 0 8px}
+.field span{display:block;font-size:12px;color:var(--ink-2);margin-bottom:3px}
+.field span em{font-style:normal;color:var(--red);margin-left:2px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--rule);background:#fff;padding:6px 8px;border-radius:2px}
+.field textarea{resize:vertical;min-height:48px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gate{font-size:12px;margin:4px 0 0;color:var(--amber)}
+.gate.ready{color:var(--green)}
+
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.thumb{border:1px solid var(--rule);background:#fff;padding:0;text-align:left;cursor:pointer}
+.thumb img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#ddd}
+.thumb span{display:block;font-size:10.5px;padding:3px 4px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lineage{margin-top:10px}
+.lineage details{border-top:1px solid var(--rule-soft);padding:6px 0;font-size:12px}
+.lineage summary{cursor:pointer;font-weight:600}
+.lineage p{margin:4px 0 0;color:var(--ink-2);white-space:pre-wrap}
+
+.genbar{padding:12px 16px;border-top:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;background:var(--paper)}
+.genbar select{border:1px solid var(--rule);background:#fff;padding:7px 6px;min-width:0;width:100%}
+.btn{border:1px solid var(--rule);background:#fff;padding:6px 12px;border-radius:2px;white-space:nowrap}
+.btn:hover{border-color:#A9ABA5}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+.primary:hover{background:#000}
+.danger{color:var(--red)}
+
+/* 画布区：切割垫 */
+.center{display:flex;flex-direction:column;min-width:0;min-height:0}
+.toolbar{display:flex;align-items:center;gap:5px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.toolbar .sep{width:1px;height:18px;background:var(--rule);margin:0 3px}
+.toolbar .btn{padding:4px 8px;font-size:12px}
+.toolbar .zoom{font-variant-numeric:tabular-nums;color:var(--ink-2);min-width:42px;text-align:center;font-size:12px}
+.notes{background:#F6EFE3;color:#5B4210;font-size:12px;padding:6px 12px;border-bottom:1px solid #E8DCC3;display:flex;gap:12px}
+.notes button{margin-left:auto}
+.mat{position:relative;flex:1;min-height:0;overflow:auto;background-color:var(--mat);
+  background-image:linear-gradient(var(--mat-line-2) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line-2) 1px,transparent 1px),
+  linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px;display:flex}
+.stage-wrap{position:relative;margin:auto;flex:none}
+.poster{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.25),0 14px 40px rgba(0,0,0,.28);user-select:none}
+.poster .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.el{position:absolute;touch-action:none}
+.el .txt{width:100%;white-space:pre-wrap;overflow-wrap:anywhere;outline:none}
+.el.text{cursor:move}
+.el.rect{cursor:move}
+.el:hover{outline:calc(var(--hs) * .12) dashed rgba(0,150,214,.7)}
+.el.editing{cursor:text;outline:calc(var(--hs) * .16) dashed var(--cyan)}
+#selBox{position:absolute;border:1.5px solid var(--cyan);pointer-events:none;z-index:4;display:none;transform:translate(-.75px,-.75px)}
+#selBox .h{position:absolute;width:10px;height:10px;background:#fff;border:1.5px solid var(--cyan);pointer-events:auto;touch-action:none}
+#selBox .h.nw{left:-6px;top:-6px;cursor:nwse-resize}
+#selBox .h.ne{right:-6px;top:-6px;cursor:nesw-resize}
+#selBox .h.sw{left:-6px;bottom:-6px;cursor:nesw-resize}
+#selBox .h.se{right:-6px;bottom:-6px;cursor:nwse-resize}
+.guide{position:absolute;background:#FF2BD6;pointer-events:none;z-index:5;display:none}
+.guide.v{top:0;bottom:0;width:calc(var(--hs) * .12)}
+.guide.hz{left:0;right:0;height:calc(var(--hs) * .12)}
+.cm{position:absolute;background:rgba(255,255,255,.75)}
+.empty{margin:auto;max-width:360px;text-align:center;color:#E3ECE8}
+.empty h2{font-size:18px;color:#fff;margin-bottom:8px}
+.empty p{margin:0 0 6px;color:#C9DAD3}
+.busy{position:absolute;inset:0;background:rgba(29,58,49,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:10}
+.spin{width:34px;height:34px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.canvas-info{font-size:12px;color:var(--ink-2);padding:6px 12px;background:var(--paper);border-top:1px solid var(--rule);min-height:30px}
+
+/* 右栏 */
+.rtabs{display:flex;border-bottom:1px solid var(--rule)}
+.rtabs button{flex:1;border:0;background:none;padding:10px 0;color:var(--ink-2);border-bottom:2px solid transparent}
+.rtabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--ink)}
+.rpane{display:none;flex:1;min-height:0;flex-direction:column}
+.rpane.on{display:flex}
+#chatLog{flex:1;overflow:auto;padding:14px 14px 4px}
+.msg{margin:0 0 12px;font-size:13px;line-height:1.6}
+.msg.user{margin-left:36px;background:#EDEEEA;padding:8px 10px;white-space:pre-wrap}
+.msg.assistant .body{white-space:normal}
+.msg.error{color:var(--red);font-size:12px}
+.steps{margin:0 0 6px;padding:0;list-style:none;font-size:12px;color:var(--ink-2)}
+.steps li{padding-left:16px;position:relative}
+.steps li::before{content:"✓";position:absolute;left:0;color:var(--green)}
+.steps li.bad::before{content:"✗";color:var(--red)}
+.typing{color:var(--ink-3);font-size:12px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;padding:6px 14px}
+.sugg button{border:1px solid var(--rule);background:#fff;padding:3px 8px;font-size:12px;color:var(--ink-2);border-radius:12px}
+.sugg button:hover{color:var(--ink);border-color:#A9ABA5}
+#chatForm{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px 14px 14px;border-top:1px solid var(--rule-soft)}
+#chatForm textarea{border:1px solid var(--rule);padding:6px 8px;resize:none;background:#fff;border-radius:2px}
+#props{overflow:auto;flex:1;padding:14px}
+.pgroup{border-bottom:1px solid var(--rule-soft);padding:0 0 12px;margin:0 0 12px}
+.pgroup:last-child{border-bottom:0}
+.prow{display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;margin:6px 0}
+.prow > span{font-size:12px;color:var(--ink-2)}
+.prow input[type=range]{width:100%}
+.inline{display:flex;gap:6px;align-items:center}
+.inline input[type=number]{width:64px;border:1px solid var(--rule);padding:3px 5px;background:#fff}
+.seg{display:inline-flex;border:1px solid var(--rule);background:#fff}
+.seg button{border:0;background:none;padding:3px 10px;font-size:12px;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:#fff}
+.xywh{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.xywh label{font-size:11px;color:var(--ink-3)}
+.xywh input{width:100%;border:1px solid var(--rule);padding:3px 4px;background:#fff;font-variant-numeric:tabular-nums}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px}
+.btnrow .btn{padding:3px 9px;font-size:12px}
+input[type=color]{width:34px;height:36px;border:1px solid var(--rule);padding:0;background:#fff}
+.srclist{font-size:12px;color:var(--ink-2)}
+.srclist div{padding:2px 0}
+
+/* 参考库页 */
+#tab-library{grid-template-columns:320px minmax(0,1fr)}
+.lib-left{background:var(--paper);border-right:1px solid var(--rule);padding:16px;overflow:auto}
+.lib-left select{width:100%;border:1px solid var(--rule);padding:6px;background:#fff}
+.stat{font-size:12px;color:var(--ink-2);margin:8px 0 0;line-height:1.7}
+.stat b{color:var(--ink);font-variant-numeric:tabular-nums}
+.jobs{display:grid;gap:6px}
+.jobs .btn{text-align:left}
+.jobs .btn small{color:var(--ink-3);margin-left:6px}
+.log{background:#1F2326;color:#D7DBD8;font:11.5px/1.55 ui-monospace,Menlo,Consolas,monospace;padding:10px;height:280px;overflow:auto;white-space:pre-wrap;margin:10px 0 0}
+.lib-main{overflow:auto;padding:16px 20px}
+.searchbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--rule);padding:10px}
+.searchbar input[type=text]{flex:1;min-width:220px;border:1px solid var(--rule);padding:6px 8px;background:#fff}
+.searchbar select{border:1px solid var(--rule);padding:5px;background:#fff}
+.reshead{font-size:12px;color:var(--ink-2);margin:14px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--rule);padding:0;text-align:left;cursor:pointer}
+.card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#ddd}
+.card div{padding:6px 8px 8px;font-size:12px}
+.card .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .s{color:var(--ink-3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .score{float:right;color:var(--ink-2);font-variant-numeric:tabular-nums}
+
+/* 设置页 */
+#tab-settings{display:none;overflow:auto}
+#tab-settings.on{display:block}
+.settings{max-width:720px;margin:0 auto;padding:24px 20px 60px}
+.settings h2{font-size:18px;margin-bottom:4px}
+.settings fieldset{border:0;border-top:1px solid var(--rule);margin:20px 0 0;padding:14px 0 0}
+.settings legend{font-weight:600;font-size:14px;padding:0 8px 0 0}
+.settings .row2{gap:12px}
+.preset{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0 10px}
+.savebar{position:sticky;bottom:0;background:var(--ground);padding:12px 0;display:flex;gap:10px;align-items:center}
+
+/* 弹窗与提示 */
+.modal{position:fixed;inset:0;background:rgba(20,24,22,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:24px}
+.modal .box{background:var(--paper);max-width:900px;width:100%;max-height:90vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 320px}
+.modal .box img{width:100%;display:block;background:#ddd}
+.modal .info{padding:16px;font-size:12.5px}
+.modal .close{position:fixed;top:16px;right:20px;color:#fff;background:none;border:0;font-size:26px;line-height:1}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:60}
+.toast{background:var(--ink);color:#fff;padding:9px 12px;font-size:12.5px;max-width:380px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.err{background:var(--red)}
+.toast.warn{background:var(--amber)}
+
+@media (max-width:1180px){#tab-create{grid-template-columns:270px minmax(0,1fr) 300px}}
+@media (max-width:900px){
+  #tab-create,#tab-library{grid-template-columns:1fr;grid-auto-rows:auto;overflow:auto}
+  .tab.on{height:auto}
+  .center{height:70vh}
+  .modal .box{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i aria-hidden="true"></i>海报 Agent</div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="create" class="on" role="tab">创作</button>
+    <button data-tab="library" role="tab">参考库</button>
+    <button data-tab="settings" role="tab">设置</button>
+  </nav>
+  <div class="status" id="statusBar"></div>
+</header>
+
+<main>
+<!-- ======================= 创作 ======================= -->
+<section id="tab-create" class="tab on">
+  <aside class="left">
+    <div class="scroll">
+      <div id="keyBanner" class="banner" hidden>还没有填 API Key。现在也能用：自动取色、规则排版、本地占位背景。要解构风格、生图和对话，请到 <a href="#" data-goto="settings">设置</a> 里填写。</div>
+      <section class="blk">
+        <h2><span class="n">1</span>参考海报</h2>
+        <p class="hint">上传 1–5 张你想借鉴的海报，会自动解构出风格档案。</p>
+        <label class="drop" id="drop"><input type="file" id="refInput" accept="image/*" multiple hidden>把图片拖到这里，或点击选择</label>
+        <div id="refList"></div>
+      </section>
+      <section class="blk">
+        <h2><span class="n">2</span>海报内容</h2>
+        <p class="hint">也可以在右侧对话里直接告诉 Agent。</p>
+        <form id="briefForm" autocomplete="off"></form>
+        <p id="gate" class="gate"></p>
+      </section>
+      <section class="blk">
+        <h2><span class="n">3</span>参考与溯源</h2>
+        <p class="hint" id="refHint">点参考图下方的“找相似”，或在对话里问“这是什么风格”。</p>
+        <div id="retrieved" class="thumbs"></div>
+        <div id="lineage" class="lineage"></div>
+      </section>
+    </div>
+    <div class="genbar">
+      <select id="provider" title="背景图从哪里来">
+        <option value="auto">背景：按设置自动选择</option>
+        <option value="openrouter">背景：OpenRouter 生图</option>
+        <option value="openai">背景：OpenAI 生图</option>
+        <option value="dashscope">背景：百炼生图</option>
+        <option value="local">背景：本地占位（不花钱）</option>
+      </select>
+      <button id="genBtn" class="btn primary" disabled>生成海报</button>
+    </div>
+  </aside>
+
+  <div class="center">
+    <div class="toolbar" id="toolbar">
+      <button class="btn" data-act="undo" title="Ctrl/⌘+Z">撤销</button>
+      <button class="btn" data-act="redo" title="Ctrl/⌘+Shift+Z">重做</button>
+      <span class="sep"></span>
+      <button class="btn" data-act="addText">加文字</button>
+      <button class="btn" data-act="addRect">加色块</button>
+      <button class="btn" data-act="regenBg" title="保留文字，只重新生成背景图">换背景</button>
+      <span class="sep"></span>
+      <button class="btn" data-act="zoomOut" aria-label="缩小">−</button>
+      <span class="zoom" id="zoomLabel">—</span>
+      <button class="btn" data-act="zoomIn" aria-label="放大">+</button>
+      <button class="btn" data-act="fit" title="缩放到适应窗口">适应</button>
+      <span class="sep"></span>
+      <button class="btn" data-act="png">导出 PNG</button>
+      <button class="btn" data-act="svg">导出 SVG</button>
+      <button class="btn" data-act="save" title="保存工程文件（.json），之后可以打开继续改">保存</button>
+      <button class="btn" data-act="open" title="打开之前保存的工程文件">打开</button>
+      <input type="file" id="openInput" accept=".json,application/json" hidden>
+    </div>
+    <div class="notes" id="notes" hidden><span id="notesText"></span><button class="linkbtn" id="notesClose">知道了</button></div>
+    <div class="mat" id="mat">
+      <div class="stage-wrap" id="stageWrap" hidden>
+        <div class="poster" id="poster"></div>
+      </div>
+      <div class="empty" id="empty">
+        <h2>这里会出现你的海报</h2>
+        <p>上传参考图、填好主标题和画幅，点左下角的“生成海报”。</p>
+        <p>也可以直接在右侧和 Agent 对话。生成后可以拖动、改字、换颜色。</p>
+      </div>
+      <div class="busy" id="busy" hidden><div class="spin"></div><div id="busyText">正在生成…</div></div>
+    </div>
+    <div class="canvas-info" id="canvasInfo"></div>
+  </div>
+
+  <aside class="right">
+    <div class="rtabs">
+      <button data-r="chat" class="on">对话</button>
+      <button data-r="props">属性</button>
+    </div>
+    <div class="rpane on" id="r-chat">
+      <div id="chatLog"></div>
+      <div class="sugg" id="sugg"></div>
+      <form id="chatForm">
+        <textarea id="chatInput" rows="2" placeholder="例如：做一张 3:4 的展览海报，标题是“网格之外”"></textarea>
+        <button class="btn primary" type="submit">发送</button>
+      </form>
+    </div>
+    <div class="rpane" id="r-props"><div id="props"></div></div>
+  </aside>
+</section>
+
+<!-- ======================= 参考库 ======================= -->
+<section id="tab-library" class="tab">
+  <aside class="lib-left">
+    <h2>参考库</h2>
+    <p class="hint">海报放在 datasets/posters/&lt;库名&gt;/&lt;类别&gt;/ 里，出处登记在同一层的 posters.csv。</p>
+    <select id="libSel"></select>
+    <div class="stat" id="libStat"></div>
+    <h3>建库与测评</h3>
+    <div class="banner runtime-tip" id="runtimeTip" hidden></div>
+    <div class="jobs" id="jobs">
+      <button class="btn" data-job="check">检查文件夹和 CSV<small>不花钱</small></button>
+      <button class="btn" data-job="environment">检查建库环境<small>不下载模型，不调用 API</small></button>
+      <button class="btn" data-job="trial">试跑 5 张</button>
+      <button class="btn" data-job="build">正式建库</button>
+      <button class="btn" data-job="build_local">仅本地建库<small>使用 CLIP，首次需要下载模型</small></button>
+      <button class="btn" data-job="knowledge">建设计知识库</button>
+      <button class="btn" data-job="evaluate">测评示例 Hit@1<small>需 demo 库和知识库</small></button>
+    </div>
+    <pre class="log" id="jobLog">建库和测评的输出会显示在这里。</pre>
+  </aside>
+  <div class="lib-main">
+    <form class="searchbar" id="libSearch">
+      <input type="text" id="libQuery" placeholder="用一句话描述风格，比如：大面积留白、左对齐网格的展览海报">
+      <button class="btn primary" type="submit">搜索</button>
+      <label class="btn">用图片搜<input type="file" id="libImage" accept="image/*" hidden></label>
+      <select id="libCat"><option value="">全部类别</option></select>
+      <select id="libAspect"><option value="">全部画幅</option></select>
+      <select id="libTemp"><option value="">全部冷暖</option></select>
+      <button class="linkbtn" type="button" id="libReset">显示全部</button>
+    </form>
+    <div class="reshead" id="libHead"></div>
+    <div class="grid" id="libGrid"></div>
+  </div>
+</section>
+
+<!-- ======================= 设置 ======================= -->
+<section id="tab-settings" class="tab">
+  <form class="settings" id="settingsForm" autocomplete="off">
+    <h2>设置</h2>
+    <div class="banner runtime-tip" id="settingsTip" hidden></div>
+    <p class="hint">设置写入本机 .env 明文文件，请勿上传。在线分析和生成会向所选服务发送所需图片或文字，可能产生费用。</p>
+    <fieldset>
+      <legend>模型服务</legend>
+      <div class="preset">
+        <label><input type="radio" name="preset" value="openrouter"> OpenRouter</label>
+        <label><input type="radio" name="preset" value="openai"> OpenAI（课上用的）</label>
+        <label><input type="radio" name="preset" value="dashscope"> 阿里云百炼</label>
+      </div>
+      <label class="field"><span>API Key</span><input type="password" name="OPENAI_API_KEY" placeholder="sk-..."></label>
+      <label class="field"><span>接口根地址（OpenAI 官方接口留空，OpenRouter 填到 /api/v1）</span><input name="OPENAI_BASE_URL"></label>
+      <div class="row2">
+        <label class="field"><span>看图模型（解构参考图）</span><input name="VISION_MODEL"></label>
+        <label class="field"><span>对话与排版模型</span><input name="CHAT_MODEL"></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>文本向量模型</span><input name="TEXT_EMBED_MODEL"></label>
+        <label class="field"><span>向量每批条数</span><input name="EMBED_BATCH"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>背景图生成</legend>
+      <label class="field"><span>默认生图方式</span>
+        <select name="IMAGE_GEN_PROVIDER">
+          <option value="auto">自动匹配服务，无密钥时使用本地占位背景</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="openai">OpenAI</option><option value="dashscope">阿里云百炼</option><option value="local">本地占位（不花钱）</option>
+        </select></label>
+      <div class="row2">
+        <label class="field"><span>OpenAI 生图模型</span><input name="OPENAI_IMAGE_MODEL"></label>
+        <label class="field"><span>百炼生图模型</span><input name="DASHSCOPE_IMAGE_MODEL"></label>
+      </div>
+      <label class="field"><span>OpenRouter 生图模型（Images 接口）</span><input name="OPENROUTER_IMAGE_MODEL"></label>
+      <label class="field"><span>百炼生图地址（控制台给了专属地址就填它，否则留空）</span><input name="DASHSCOPE_IMAGE_ENDPOINT" placeholder="https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"></label>
+    </fieldset>
+    <fieldset>
+      <legend>本地图像向量</legend>
+      <label class="field"><span>图像向量模型（改了要重新建库）</span><input name="IMAGE_EMBED_MODEL"></label>
+      <label class="field"><span>Hugging Face 下载地址（国内填 https://hf-mirror.com，改后需重启 app）</span><input name="HF_ENDPOINT"></label>
+    </fieldset>
+    <fieldset>
+      <legend>拒答阈值</legend>
+      <p class="hint">先留空。在“参考库”页跑一次“测评准确率”，按日志最后的建议填写。</p>
+      <div class="row2">
+        <label class="field"><span>以图搜图</span><input name="MIN_SCORE_IMAGE_QUERY"></label>
+        <label class="field"><span>以文搜图</span><input name="MIN_SCORE_TEXT_QUERY"></label>
+      </div>
+      <div class="row2">
+        <label class="field"><span>以文搜图（仅图像向量时）</span><input name="MIN_SCORE_CLIP_TEXT"></label>
+        <label class="field"><span>设计知识库</span><input name="MIN_SCORE_KNOWLEDGE"></label>
+      </div>
+    </fieldset>
+    <div class="savebar"><button class="btn primary" type="submit">保存设置</button><span class="muted" id="settingsMsg"></span></div>
+  </form>
+</section>
+</main>
+
+<div class="modal" id="modal" hidden><button class="close" id="modalClose" aria-label="关闭">×</button><div class="box" id="modalBox"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ====================== 基础 ====================== */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FONTS = {
+  sans: '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Helvetica Neue",Arial,sans-serif',
+  serif: '"Songti SC","STSong","SimSun","Noto Serif CJK SC","Source Han Serif SC",Georgia,"Times New Roman",serif',
+  display: '"Impact","Arial Black","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',
+  mono: '"SF Mono",Menlo,Consolas,"Courier New",monospace'
+};
+const FONT_NAMES = {sans:"无衬线（黑体）", serif:"衬线（宋体）", display:"粗展示体", mono:"等宽"};
+const ASPECT_NAMES = {"1:1":"1:1 方形","4:5":"4:5 竖版","3:4":"3:4 竖版（小红书）","1:1.414(A系竖版)":"A 系竖版（A4、A3）","2:3":"2:3 竖版","9:16":"9:16 手机竖屏","4:3":"4:3 横版","3:2":"3:2 横版","16:9":"16:9 宽屏","1.414:1(A系横版)":"A 系横版"};
+const PROVIDER_NAMES = {openai:"OpenAI 生图", openrouter:"OpenRouter 生图", dashscope:"百炼生图", local:"本地占位"};
+const BRIEF = [["title","主标题",1],["subtitle","副标题"],["date_time","时间"],["location","地点"],["organizer","主办 / 署名"],["extra","其他信息",0,"area"],["aspect","画幅",1,"aspect"],["theme","主题与画面想法",0,"area"]];
+
+async function api(path, data) {
+  const opt = data === undefined ? {} : {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)};
+  const r = await fetch(path, opt);
+  let j = {};
+  try { j = await r.json(); } catch (e) {}
+  if (!r.ok || j.error) throw new Error(j.error || `请求失败（${r.status}）`);
+  return j;
+}
+function toast(msg, kind="") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind; t.textContent = msg;
+  $("#toasts").append(t); setTimeout(() => t.remove(), kind === "err" ? 7000 : 3800);
+}
+function readFile(file) {
+  return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(file); });
+}
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function chipHTML(hex, btn=false, on=false) {
+  return `<${btn ? 'button type="button"' : "span"} class="chip${on ? " on" : ""}" ${btn ? `data-color="${hex}"` : ""} title="${hex}"><i style="background:${hex}"></i><b>${hex.slice(1)}</b></${btn ? "button" : "span"}>`;
+}
+
+/* ====================== 状态 ====================== */
+const KEY = "posterAgent.v1";
+const S = Object.assign({brief:{}, references:[], retrieved:[], lineage:[], poster:null, history:[], chat:[], provider:"auto"},
+  (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } })());
+let STATUS = {}; let SEL = null; let EDITING = null; let UNDO = []; let REDO = []; let Z = 1; let ZOOM_MANUAL = false;
+let saveTimer = null;
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 250); }
+function payloadState() {
+  return {brief:S.brief, references:S.references.filter(r => r.palette_info).map(r => ({id:r.id, aspect:r.aspect, palette_info:r.palette_info, profile:r.profile})),
+          retrieved:S.retrieved, lineage:S.lineage, poster:S.poster, image_provider:S.provider};
+}
+function snapshot() { return JSON.stringify(S.poster); }
+function pushUndo(snap) { UNDO.push(snap ?? snapshot()); if (UNDO.length > 80) UNDO.shift(); REDO = []; }
+function undo() { if (!UNDO.length) return; REDO.push(snapshot()); S.poster = JSON.parse(UNDO.pop()); afterPosterChange(); }
+function redo() { if (!REDO.length) return; UNDO.push(snapshot()); S.poster = JSON.parse(REDO.pop()); afterPosterChange(); }
+function afterPosterChange() { if (SEL && !getEl(SEL)) SEL = null; renderPoster(); renderProps(); save(); }
+
+/* ====================== 顶栏 / 标签页 ====================== */
+function goTab(name) {
+  $$(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  $$(".tab").forEach(t => t.classList.toggle("on", t.id === "tab-" + name));
+  if (name === "library") loadLibrary();
+  if (name === "settings") loadSettings();
+  if (name === "create") requestAnimationFrame(fit);
+}
+$$(".tabs button").forEach(b => b.onclick = () => goTab(b.dataset.tab));
+document.addEventListener("click", e => { const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); goTab(g.dataset.goto); } });
+
+async function refreshStatus() {
+  try { STATUS = await api("/api/status"); } catch (e) { toast("连不上程序：" + e.message, "err"); return; }
+  const lib = (STATUS.libraries || [])[0];
+  $("#statusBar").innerHTML =
+    `<button data-goto="settings"><span class="dot ${STATUS.has_key ? "ok" : "no"}"></span>${STATUS.has_key ? "API Key 已配置" : "未配置 API Key"}</button>` +
+    `<button data-goto="library"><span class="dot ${lib ? "ok" : "no"}"></span>${lib ? `参考库 ${esc(lib.name)}：${lib.count} 张` : "参考库未建"}</button>` +
+    `<button data-goto="library"><span class="dot ${STATUS.knowledge ? "ok" : "no"}"></span>${STATUS.knowledge ? `知识库 ${STATUS.knowledge} 条` : "知识库未建"}</button>`;
+  $("#keyBanner").hidden = !!STATUS.has_key;
+  const missing = STATUS.missing_packages || [];
+  for (const id of ["#runtimeTip", "#settingsTip"]) {
+    const tip = $(id);
+    tip.hidden = !missing.length;
+    if (missing.length) {
+      tip.textContent = "完整建库还缺 " + missing.join("、") + "。可先检查图片。要建库，请在终端运行以下命令，再重启程序。";
+      const cmd = document.createElement("code");
+      cmd.textContent = STATUS.install_command;
+      tip.append(cmd);
+    }
+  }
+  renderSugg();
+}
+
+/* ====================== 参考图 ====================== */
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addRefs([...e.dataTransfer.files]); });
+$("#refInput").addEventListener("change", e => { addRefs([...e.target.files]); e.target.value = ""; });
+
+async function addRefs(files) {
+  files = files.filter(f => f.type.startsWith("image/"));
+  const room = 5 - S.references.length;
+  if (room <= 0) return toast("最多 5 张参考图，先移除一张。", "warn");
+  if (files.length > room) toast(`只添加前 ${room} 张（最多 5 张）。`, "warn");
+  for (const f of files.slice(0, room)) {
+    const ref = {id:null, name:f.name, url:"", status:"上传中…"};
+    S.references.push(ref); renderRefs();
+    try {
+      const up = await api("/api/upload", {name:f.name, data:await readFile(f)});
+      Object.assign(ref, up, {status:"正在解构风格…"}); renderRefs();
+      await deconstructRef(ref);
+    } catch (e) { ref.status = "失败：" + e.message; ref.err = true; renderRefs(); }
+  }
+  save();
+}
+async function deconstructRef(ref) {
+  ref.status = "正在解构风格…"; ref.err = false; renderRefs();
+  try {
+    const d = await api("/api/deconstruct", {id:ref.id});
+    Object.assign(ref, {palette_info:d.palette_info, profile:d.profile, aspect:d.aspect, warning:d.warning, status:""});
+    if (!S.brief.aspect && d.aspect) { S.brief.aspect = d.aspect; renderBrief(); }
+  } catch (e) { ref.status = "解构失败：" + e.message; ref.err = true; }
+  renderRefs(); renderGate(); save();
+}
+function renderRefs() {
+  $("#refList").innerHTML = S.references.map((r, i) => {
+    const p = r.profile || {};
+    const pal = (r.palette_info?.palette || []).slice(0, 5).map(c => chipHTML(c.hex)).join("");
+    const tags = [...(p.style_tags || []), ...(p.mood || []).slice(0, 2)].map(t => `<span class="tag">${esc(t)}</span>`).join("");
+    const rows = [["版式","layout"],["层级","hierarchy"],["字体","typography"],["图形","imagery"],["配色","color_usage"],["留白","whitespace"]]
+      .filter(([, k]) => p[k]).map(([l, k]) => `<dt>${l}</dt><dd>${esc(p[k])}</dd>`).join("");
+    return `<div class="ref">
+      <img src="${esc(r.url)}" alt="参考图 ${i + 1}">
+      <div>
+        ${r.status ? `<div class="st ${r.err ? "err" : ""}">${esc(r.status)}</div>` : ""}
+        ${p.summary ? `<div class="sum">${esc(p.summary)}</div>` : (r.palette_info && !r.status ? `<div class="sum muted">${esc(r.warning || "已取色")}</div>` : "")}
+        ${pal ? `<div class="chips">${pal}</div>` : ""}
+        ${tags ? `<div class="tags">${tags}</div>` : ""}
+        ${rows ? `<details class="prof"><summary>完整风格档案</summary><dl>${rows}</dl></details>` : ""}
+        <div class="acts">
+          ${r.palette_info ? `<button class="linkbtn" data-ref-act="similar" data-i="${i}">找相似</button>` : ""}
+          ${r.id ? `<button class="linkbtn" data-ref-act="again" data-i="${i}">重新解构</button>` : ""}
+          <button class="linkbtn" data-ref-act="remove" data-i="${i}">移除</button>
+        </div>
+      </div></div>`;
+  }).join("");
+}
+$("#refList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ref-act]"); if (!b) return;
+  const r = S.references[+b.dataset.i];
+  if (b.dataset.refAct === "remove") { S.references.splice(+b.dataset.i, 1); renderRefs(); renderGate(); save(); }
+  if (b.dataset.refAct === "again") deconstructRef(r);
+  if (b.dataset.refAct === "similar") {
+    if (!(STATUS.libraries || []).length) return toast("还没有建参考库，先到“参考库”页建库。", "warn");
+    try {
+      const res = await api("/api/search", {ref_id:r.id, query_text:r.profile?.summary || "", top_k:6});
+      S.retrieved = res.results || []; renderRetrieved(res.message); save();
+      if (!S.lineage.length && STATUS.knowledge && r.profile?.summary) {
+        const q = [r.profile.layout, r.profile.typography, (r.profile.style_tags || []).join(" ")].join(" ");
+        const k = await api("/api/knowledge", {query:q, top_k:2}); S.lineage = k.results || []; renderRetrieved(); save();
+      }
+    } catch (err) { toast(err.message, "err"); }
+  }
+});
+
+function renderRetrieved(message) {
+  $("#retrieved").innerHTML = (S.retrieved || []).map((r, i) =>
+    `<button class="thumb" data-ret="${i}" title="${esc(r.file)}"><img src="${esc(r.url)}" alt=""><span>${esc(r["出处"] || r.file)}</span></button>`).join("");
+  $("#lineage").innerHTML = (S.lineage || []).map(k =>
+    `<details><summary>${esc(k.heading)} <span class="muted">${(+k.score).toFixed(2)}</span></summary><p>${esc(k.text)}</p></details>`).join("");
+  $("#refHint").hidden = !!((S.retrieved || []).length || (S.lineage || []).length);
+  if (message) toast(message, "warn");
+}
+$("#retrieved").addEventListener("click", e => { const b = e.target.closest("[data-ret]"); if (b) openDetail(S.retrieved[+b.dataset.ret]); });
+
+/* ====================== 内容表单 + 门禁 ====================== */
+function renderBrief() {
+  const aspects = STATUS.aspects || Object.keys(ASPECT_NAMES);
+  $("#briefForm").innerHTML = BRIEF.map(([k, label, req, kind]) => {
+    const v = esc(S.brief[k] || "");
+    const head = `<span>${label}${req ? "<em>*</em>" : ""}</span>`;
+    if (kind === "aspect") return `<label class="field">${head}<select name="${k}"><option value="">请选择</option>${aspects.map(a => `<option value="${esc(a)}"${S.brief[k] === a ? " selected" : ""}>${esc(ASPECT_NAMES[a] || a)}</option>`).join("")}</select></label>`;
+    if (kind === "area") return `<label class="field">${head}<textarea name="${k}" rows="2" placeholder="${k === "theme" ? "没有参考图时必填，比如：夏夜、霓虹、复古印刷质感" : "票价、报名方式、二维码说明等"}">${v}</textarea></label>`;
+    return `<label class="field">${head}<input name="${k}" value="${v}"></label>`;
+  }).join("");
+  renderGate();
+}
+$("#briefForm").addEventListener("input", e => { if (e.target.name) { S.brief[e.target.name] = e.target.value; renderGate(); save(); } });
+function missing() {
+  const m = [];
+  if (!(S.brief.title || "").trim()) m.push("主标题");
+  if (!S.brief.aspect) m.push("画幅");
+  if (!S.references.some(r => r.palette_info) && !(S.brief.theme || "").trim()) m.push("参考图或主题描述");
+  return m;
+}
+function renderGate() {
+  const m = missing(); const g = $("#gate");
+  g.textContent = m.length ? "生成前还缺：" + m.join("、") : "信息齐了，可以生成。";
+  g.classList.toggle("ready", !m.length);
+  $("#genBtn").disabled = !!m.length || BUSY;
+  renderSugg();
+}
+
+/* ====================== 生成 ====================== */
+let BUSY = false;
+function busy(on, msgs=[]) {
+  BUSY = on; $("#busy").hidden = !on; $("#genBtn").disabled = on || !!missing().length;
+  clearInterval(busy.t);
+  if (on) { let i = 0; $("#busyText").textContent = msgs[0] || "处理中…"; busy.t = setInterval(() => { i = Math.min(i + 1, msgs.length - 1); $("#busyText").textContent = msgs[i]; }, 4500); }
+}
+$("#provider").value = S.provider || "auto";
+$("#provider").onchange = e => { S.provider = e.target.value; save(); };
+$("#genBtn").onclick = generate;
+async function generate() {
+  busy(true, ["正在合并参考图的风格…", "正在从参考库找版式样例…", "正在排版文字…", "正在生成背景图，通常要 10–60 秒…", "快好了…"]);
+  try {
+    const r = await api("/api/generate", {state:payloadState(), provider:S.provider});
+    setPoster(r.poster);
+    toast("海报已生成。拖动元素调整位置，双击文字直接修改。");
+  } catch (e) { toast(e.message, "err"); }
+  busy(false);
+}
+function setPoster(p) {
+  if (S.poster) pushUndo();
+  S.poster = p; SEL = null; ZOOM_MANUAL = false;
+  showNotes(p.notes); renderPoster(); renderProps(); renderSugg(); save();
+}
+function showNotes(notes) {
+  const n = (notes || []).filter(Boolean);
+  $("#notes").hidden = !n.length; $("#notesText").textContent = n.join("；");
+}
+$("#notesClose").onclick = () => $("#notes").hidden = true;
+
+/* ====================== 画布编辑器 ====================== */
+const posterEl = $("#poster"), wrap = $("#stageWrap"), mat = $("#mat");
+const getEl = id => (S.poster?.elements || []).find(e => e.id === id);
+function textStyle(e) {
+  return `font-family:${FONTS[e.font_family] || FONTS.sans};font-size:${e.font_size}px;font-weight:${e.font_weight};color:${e.color};` +
+         `text-align:${e.align};line-height:${e.line_height};letter-spacing:${e.letter_spacing}em`;
+}
+function elBox(e, W, H) { return `left:${e.x * W}px;top:${e.y * H}px;width:${e.w * W}px;height:${e.h * H}px`; }
+function renderPoster() {
+  const P = S.poster;
+  wrap.hidden = !P; $("#empty").hidden = !!P;
+  if (!P) { $("#canvasInfo").textContent = ""; $("#zoomLabel").textContent = "—"; return; }
+  const W = P.width, H = P.height;
+  posterEl.style.width = W + "px"; posterEl.style.height = H + "px";
+  posterEl.style.background = P.background?.color || "#fff";
+  let html = P.background?.image ? `<img class="bg" src="${esc(P.background.image)}" alt="" draggable="false">` : "";
+  for (const e of P.elements) {
+    if (e.type === "rect") html += `<div class="el rect" data-id="${esc(e.id)}" style="${elBox(e, W, H)};background:${e.color};opacity:${e.opacity}"></div>`;
+    else html += `<div class="el text${EDITING === e.id ? " editing" : ""}" data-id="${esc(e.id)}" style="${elBox(e, W, H)}"><div class="txt" style="${esc(textStyle(e))}">${esc(e.text)}</div></div>`;
+  }
+  html += `<div class="guide v" id="gv" style="left:${W / 2}px"></div><div class="guide hz" id="gh" style="top:${H / 2}px"></div>`;
+  posterEl.innerHTML = html;
+  fit();
+  const bgFrom = P.background?.image ? (PROVIDER_NAMES[P.background.provider] || "上传的图片") : "纯色";
+  $("#canvasInfo").textContent = `${ASPECT_NAMES[P.aspect] || P.aspect}，${W} × ${H} px；背景：${bgFrom}；${P.elements.length} 个元素。双击文字可直接修改，Delete 删除选中元素。`;
+}
+function fit() {
+  const P = S.poster; if (!P) return;
+  const r = mat.getBoundingClientRect(); if (!r.width) return;
+  if (!ZOOM_MANUAL) Z = Math.max(0.05, Math.min((r.width - 120) / P.width, (r.height - 110) / P.height, 1));
+  wrap.style.width = P.width * Z + "px"; wrap.style.height = P.height * Z + "px";
+  posterEl.style.transform = `scale(${Z})`;
+  posterEl.style.setProperty("--hs", (10 / Z) + "px");
+  $("#zoomLabel").textContent = Math.round(Z * 100) + "%";
+  drawCropMarks(); drawSelection();
+}
+function drawSelection() {
+  let box = $("#selBox");
+  if (!box) {
+    box = document.createElement("div"); box.id = "selBox";
+    box.innerHTML = ["nw","ne","sw","se"].map(h => `<span class="h ${h}" data-h="${h}"></span>`).join("");
+    wrap.append(box);
+  }
+  const P = S.poster, e = SEL && getEl(SEL);
+  if (!P || !e || EDITING) { box.style.display = "none"; return; }
+  Object.assign(box.style, {display:"block", left:e.x * P.width * Z + "px", top:e.y * P.height * Z + "px",
+                            width:e.w * P.width * Z + "px", height:e.h * P.height * Z + "px"});
+}
+function drawCropMarks() {
+  $$(".cm", wrap).forEach(n => n.remove());
+  const w = parseFloat(wrap.style.width), h = parseFloat(wrap.style.height), gap = 8, len = 18;
+  const lines = [];
+  for (const [cx, cy, sx, sy] of [[0, 0, -1, -1], [w, 0, 1, -1], [0, h, -1, 1], [w, h, 1, 1]]) {
+    lines.push({left: sx < 0 ? cx - gap - len : cx + gap, top: cy, width: len, height: 1});
+    lines.push({left: cx, top: sy < 0 ? cy - gap - len : cy + gap, width: 1, height: len});
+  }
+  for (const l of lines) { const d = document.createElement("div"); d.className = "cm"; Object.assign(d.style, {left:l.left + "px", top:l.top + "px", width:l.width + "px", height:l.height + "px"}); wrap.append(d); }
+}
+window.addEventListener("resize", () => fit());
+
+let DRAG = null;
+mat.addEventListener("pointerdown", ev => { if (ev.target === mat && !EDITING) select(null); });
+wrap.addEventListener("pointerdown", ev => {
+  if (!S.poster || ev.button !== 0) return;
+  const h = ev.target.closest(".h");
+  let id, mode = "move";
+  if (h && SEL) { id = SEL; mode = h.dataset.h; }
+  else {
+    const node = ev.target.closest(".el");
+    if (!node) { if (!EDITING) select(null); return; }
+    id = node.dataset.id;
+    if (EDITING === id) return;
+    if (EDITING) $(".el.editing .txt", posterEl)?.blur();
+    if (SEL !== id) select(id);
+  }
+  const e = getEl(id); if (!e) return;
+  DRAG = {id, mode, sx: ev.clientX, sy: ev.clientY, o: {x:e.x, y:e.y, w:e.w, h:e.h}, snap: snapshot(), moved: false};
+  ev.preventDefault();      // 不在这里捕获指针：否则双击会落到外层容器上
+});
+wrap.addEventListener("pointermove", ev => {
+  if (!DRAG) return;
+  const P = S.poster, e = getEl(DRAG.id); if (!e) return;
+  const dx = (ev.clientX - DRAG.sx) / Z / P.width, dy = (ev.clientY - DRAG.sy) / Z / P.height;
+  if (!DRAG.moved && Math.abs(ev.clientX - DRAG.sx) + Math.abs(ev.clientY - DRAG.sy) < 3) return;
+  if (!DRAG.moved) { DRAG.moved = true; try { wrap.setPointerCapture(ev.pointerId); } catch (x) {} }
+  const o = DRAG.o, MIN = 0.01;
+  let snapV = false, snapH = false;
+  if (DRAG.mode === "move") {
+    e.x = o.x + dx; e.y = o.y + dy;
+    const tol = 6 / Z;
+    if (Math.abs((e.x + e.w / 2) * P.width - P.width / 2) < tol) { e.x = 0.5 - e.w / 2; snapV = true; }
+    if (Math.abs((e.y + e.h / 2) * P.height - P.height / 2) < tol) { e.y = 0.5 - e.h / 2; snapH = true; }
+  } else {
+    const m = DRAG.mode;
+    if (m.includes("e")) e.w = Math.max(MIN, o.w + dx);
+    if (m.includes("s")) e.h = Math.max(MIN, o.h + dy);
+    if (m.includes("w")) { e.w = Math.max(MIN, o.w - dx); e.x = o.x + o.w - e.w; }
+    if (m.includes("n")) { e.h = Math.max(MIN, o.h - dy); e.y = o.y + o.h - e.h; }
+  }
+  const node = posterEl.querySelector(`.el[data-id="${CSS.escape(e.id)}"]`);
+  if (node) Object.assign(node.style, {left:e.x * P.width + "px", top:e.y * P.height + "px", width:e.w * P.width + "px", height:e.h * P.height + "px"});
+  drawSelection();
+  $("#gv").style.display = snapV ? "block" : "none"; $("#gh").style.display = snapH ? "block" : "none";
+});
+function endDrag() {
+  if (!DRAG) return;
+  if (DRAG.moved) { pushUndo(DRAG.snap); roundEl(getEl(DRAG.id)); save(); renderProps(); }
+  DRAG = null; $("#gv") && ($("#gv").style.display = "none"); $("#gh") && ($("#gh").style.display = "none");
+}
+wrap.addEventListener("pointerup", endDrag);
+wrap.addEventListener("pointercancel", endDrag);
+function roundEl(e) { if (e) for (const k of ["x","y","w","h"]) e[k] = Math.round(e[k] * 10000) / 10000; }
+
+posterEl.addEventListener("dblclick", ev => {
+  const node = ev.target.closest(".el.text"); if (!node) return;
+  const id = node.dataset.id, e = getEl(id), txt = $(".txt", node);
+  EDITING = id; node.classList.add("editing"); drawSelection();
+  try { txt.contentEditable = "plaintext-only"; } catch (x) { txt.contentEditable = "true"; }
+  if (txt.contentEditable !== "plaintext-only") txt.contentEditable = "true";
+  txt.focus();
+  const range = document.createRange(); range.selectNodeContents(txt); const s = getSelection(); s.removeAllRanges(); s.addRange(range);
+  const before = snapshot();
+  txt.addEventListener("blur", () => {
+    const val = txt.innerText.replace(/\n$/, "");
+    EDITING = null; txt.contentEditable = "false";
+    if (val !== e.text) { pushUndo(before); e.text = val; save(); }
+    renderPoster(); renderProps();
+  }, {once:true});
+  txt.addEventListener("keydown", k => { if (k.key === "Escape") { k.preventDefault(); txt.blur(); } });
+});
+
+function select(id) {
+  SEL = id; drawSelection(); renderProps();
+  if (id) showRight("props");
+}
+document.addEventListener("keydown", ev => {
+  const t = ev.target;
+  const typing = t.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(t.tagName);
+  const mod = ev.metaKey || ev.ctrlKey;
+  if (mod && ev.key.toLowerCase() === "z" && !typing) { ev.preventDefault(); ev.shiftKey ? redo() : undo(); return; }
+  if (mod && ev.key.toLowerCase() === "y" && !typing) { ev.preventDefault(); redo(); return; }
+  if (typing || !SEL || !S.poster || !$("#tab-create").classList.contains("on")) return;
+  const e = getEl(SEL); if (!e) return;
+  if (ev.key === "Delete" || ev.key === "Backspace") { ev.preventDefault(); act("delete"); }
+  else if (mod && ev.key.toLowerCase() === "d") { ev.preventDefault(); act("dup"); }
+  else if (ev.key.startsWith("Arrow")) {
+    ev.preventDefault(); pushUndo();
+    const step = (ev.shiftKey ? 10 : 1);
+    if (ev.key === "ArrowLeft") e.x -= step / S.poster.width; if (ev.key === "ArrowRight") e.x += step / S.poster.width;
+    if (ev.key === "ArrowUp") e.y -= step / S.poster.height; if (ev.key === "ArrowDown") e.y += step / S.poster.height;
+    roundEl(e); renderPoster(); renderProps(); save();
+  } else if (ev.key === "Escape") select(null);
+});
+
+/* ---------- 工具栏 ---------- */
+$("#toolbar").addEventListener("click", e => { const b = e.target.closest("[data-act]"); if (b) act(b.dataset.act); });
+function uid(p) { return p + Math.random().toString(36).slice(2, 7); }
+async function act(a) {
+  const P = S.poster;
+  if (a === "undo") return undo();
+  if (a === "redo") return redo();
+  if (a === "open") return $("#openInput").click();
+  if (!P && !["open"].includes(a)) return toast("先生成或打开一张海报。", "warn");
+  if (a === "addText") { pushUndo(); const c = bestInk(); P.elements.push({id:uid("t"), type:"text", role:"body", text:"双击修改文字", x:.1, y:.45, w:.5, h:.06, font_size:Math.round(P.height * .03), font_family:"sans", font_weight:500, color:c, align:"left", line_height:1.3, letter_spacing:0}); select(P.elements.at(-1).id); save(); }
+  if (a === "addRect") { pushUndo(); P.elements.unshift({id:uid("r"), type:"rect", role:"decoration", x:.1, y:.4, w:.3, h:.02, color:(P.palette || [])[2] || "#D94A2B", opacity:1}); select(P.elements[0].id); save(); }
+  if (a === "delete" && SEL) { pushUndo(); P.elements = P.elements.filter(e => e.id !== SEL); SEL = null; renderPoster(); renderProps(); save(); }
+  if (a === "dup" && SEL) { pushUndo(); const e = JSON.parse(JSON.stringify(getEl(SEL))); e.id = uid(e.type[0]); e.x = Math.min(.95, e.x + .02); e.y = Math.min(.95, e.y + .02); P.elements.splice(P.elements.findIndex(x => x.id === SEL) + 1, 0, e); select(e.id); save(); }
+  if (["front","back","up","down"].includes(a) && SEL) {
+    pushUndo(); const arr = P.elements, i = arr.findIndex(x => x.id === SEL), [e] = arr.splice(i, 1);
+    const j = a === "front" ? arr.length : a === "back" ? 0 : a === "up" ? Math.min(arr.length, i + 1) : Math.max(0, i - 1);
+    arr.splice(j, 0, e); renderPoster(); save();
+  }
+  if (a === "zoomIn" || a === "zoomOut") { ZOOM_MANUAL = true; Z = Math.max(.05, Math.min(3, Z * (a === "zoomIn" ? 1.2 : 1 / 1.2))); fit(); }
+  if (a === "fit") { ZOOM_MANUAL = false; fit(); }
+  if (a === "png") exportPNG();
+  if (a === "svg") exportSVG();
+  if (a === "save") download(new Blob([JSON.stringify({app:"poster-agent", version:1, brief:S.brief, references:S.references, poster:S.poster}, null, 1)], {type:"application/json"}), "poster-project.json");
+  if (a === "regenBg") regenBackground();
+}
+$("#openInput").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.poster || !Array.isArray(d.poster.elements)) throw new Error("这不是海报工程文件");
+    if (d.brief) S.brief = d.brief;
+    if (Array.isArray(d.references)) S.references = d.references;
+    setPoster(d.poster); renderBrief(); renderRefs(); toast("工程已打开。");
+  } catch (err) { toast("打开失败：" + err.message, "err"); }
+});
+function bestInk() {
+  const bg = S.poster?.background?.color || "#ffffff";
+  const lum = h => { const c = [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  return lum(bg) > .4 ? "#1A1A1A" : "#FFFFFF";
+}
+async function regenBackground(notes="") {
+  busy(true, ["正在写背景提示词…", "正在生成背景图，通常要 10–60 秒…", "快好了…"]);
+  try {
+    const r = await api("/api/background", {poster:S.poster, state:payloadState(), provider:S.provider, notes});
+    pushUndo(); S.poster = r.poster; showNotes(r.poster.notes); renderPoster(); renderProps(); save();
+    toast("背景已更换。");
+  } catch (e) { toast(e.message, "err"); }
+  busy(false);
+}
+
+/* ---------- 属性面板 ---------- */
+function showRight(name) {
+  $$(".rtabs button").forEach(b => b.classList.toggle("on", b.dataset.r === name));
+  $$(".rpane").forEach(p => p.classList.toggle("on", p.id === "r-" + name));
+}
+$$(".rtabs button").forEach(b => b.onclick = () => showRight(b.dataset.r));
+function swatchColors() {
+  const set = new Set([...(S.poster?.palette || [])]);
+  for (const r of S.references) for (const c of (r.palette_info?.palette || []).slice(0, 4)) set.add(c.hex);
+  set.add("#1A1A1A"); set.add("#FFFFFF");
+  return [...set].slice(0, 14);
+}
+function colorPicker(current, key) {
+  return `<div class="chips" data-colorfor="${key}">${swatchColors().map(c => chipHTML(c, true, (current || "").toUpperCase() === c.toUpperCase())).join("")}
+    <input type="color" value="${current || "#000000"}" data-colorinput="${key}" title="自定义颜色"></div>`;
+}
+function renderProps() {
+  const box = $("#props"), P = S.poster;
+  if (!P) { box.innerHTML = `<p class="hint">生成海报后，这里可以调整选中元素的文字、字号、颜色和位置。</p>`; return; }
+  const e = SEL && getEl(SEL);
+  if (!e) {
+    const src = P.sources || {};
+    const refs = (src.references || []).map((id, i) => { const r = S.references.find(x => x.id === id); return r ? `<div>参考图 ${i + 1}：${esc(r.profile?.summary || r.name || "")}</div>` : ""; }).join("");
+    const libs = (src.library || []).map(l => `<div>参考库 ${esc(l.file)}（${esc(l["出处"])}）</div>`).join("");
+    box.innerHTML = `
+      <div class="pgroup"><h3>整张海报</h3>
+        <div class="prow"><span>背景色</span>${colorPicker(P.background.color, "bg")}</div>
+        <div class="btnrow" style="margin-top:8px">
+          <button class="btn" data-pact="regen">重新生成背景</button>
+          <label class="btn">上传背景图<input type="file" accept="image/*" hidden data-pact-file="bgfile"></label>
+          ${P.background.image ? `<button class="btn" data-pact="nobg">只用纯色</button>` : ""}
+        </div></div>
+      <div class="pgroup"><h3>一句话改稿</h3>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:6px"><input id="editInstr" class="field" style="margin:0;border:1px solid var(--rule);padding:6px 8px;background:#fff" placeholder="例如：标题再大一点，放到画面中间"><button class="btn" data-pact="edit">应用</button></div>
+        <p class="hint" style="margin-top:6px">需要 API Key。手动调整：点选画布上的元素。</p></div>
+      <div class="pgroup"><h3>这一版参考了什么</h3><div class="srclist">${refs || ""}${libs || ""}${(src.style_tags || []).length ? `<div>风格：${esc(src.style_tags.join("、"))}</div>` : ""}${!refs && !libs ? "<div>只用了文字描述。</div>" : ""}</div>
+        ${P.background.prompt ? `<details class="prof"><summary>背景图提示词</summary><p style="white-space:pre-wrap;margin:6px 0 0">${esc(P.background.prompt)}</p></details>` : ""}</div>`;
+    return;
+  }
+  const pct = v => (v * 100).toFixed(1);
+  const common = `
+    <div class="pgroup"><h3>位置与尺寸（% 画布）</h3>
+      <div class="xywh">${["x","y","w","h"].map(k => `<label>${{x:"左",y:"上",w:"宽",h:"高"}[k]}<input type="number" step="0.5" data-pk="${k}" value="${pct(e[k])}"></label>`).join("")}</div></div>
+    <div class="pgroup"><h3>图层</h3><div class="btnrow">
+      <button class="btn" data-pact="front">置顶</button><button class="btn" data-pact="up">上移</button><button class="btn" data-pact="down">下移</button><button class="btn" data-pact="back">置底</button>
+      <button class="btn" data-pact="dup">复制</button><button class="btn danger" data-pact="delete">删除</button></div></div>`;
+  if (e.type === "rect") {
+    box.innerHTML = `<div class="pgroup"><h3>色块</h3>
+      <div class="prow"><span>颜色</span>${colorPicker(e.color, "el")}</div>
+      <div class="prow"><span>不透明度</span><input type="range" min="0" max="1" step="0.05" data-p="opacity" value="${e.opacity}"></div></div>` + common;
+  } else {
+    const H = P.height;
+    box.innerHTML = `<div class="pgroup"><h3>文字</h3>
+      <textarea class="field" data-p="text" rows="3" style="width:100%;border:1px solid var(--rule);padding:6px 8px;background:#fff">${esc(e.text)}</textarea>
+      <div class="prow"><span>字体</span><select data-p="font_family" style="border:1px solid var(--rule);padding:4px;background:#fff">${Object.entries(FONT_NAMES).map(([k, v]) => `<option value="${k}"${e.font_family === k ? " selected" : ""}>${v}</option>`).join("")}</select></div>
+      <div class="prow"><span>字号</span><div class="inline"><input type="range" min="12" max="${Math.round(H * .3)}" data-p="font_size" value="${e.font_size}"><input type="number" min="8" data-p="font_size" value="${e.font_size}"></div></div>
+      <div class="prow"><span>字重</span><div class="seg">${[[300,"细"],[400,"常规"],[500,"中"],[700,"粗"],[900,"特粗"]].map(([w, l]) => `<button type="button" data-pv="font_weight:${w}" class="${e.font_weight === w ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      <div class="prow"><span>对齐</span><div class="seg">${[["left","左"],["center","中"],["right","右"]].map(([a, l]) => `<button type="button" data-pv="align:${a}" class="${e.align === a ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      <div class="prow"><span>颜色</span>${colorPicker(e.color, "el")}</div>
+      <div class="prow"><span>行高</span><div class="inline"><input type="range" min="0.8" max="2.5" step="0.05" data-p="line_height" value="${e.line_height}"><span class="muted">${e.line_height}</span></div></div>
+      <div class="prow"><span>字距</span><div class="inline"><input type="range" min="-0.1" max="1" step="0.01" data-p="letter_spacing" value="${e.letter_spacing}"><span class="muted">${e.letter_spacing}</span></div></div>
+    </div>` + common;
+  }
+}
+let PSNAP = null;
+const propsBox = $("#props");
+propsBox.addEventListener("focusin", e => { if (e.target.matches("[data-p],[data-pk],[data-colorinput]")) PSNAP = snapshot(); });
+propsBox.addEventListener("pointerdown", e => { if (e.target.matches("input[type=range]")) PSNAP = snapshot(); });
+propsBox.addEventListener("input", e => {
+  const t = e.target, el = SEL && getEl(SEL), P = S.poster; if (!P) return;
+  if (t.dataset.p && el) {
+    let v = t.value;
+    if (["font_size","line_height","letter_spacing","opacity"].includes(t.dataset.p)) v = parseFloat(v) || 0;
+    if (t.dataset.p === "font_size") v = Math.max(8, Math.round(v));
+    el[t.dataset.p] = v;
+    $$(`[data-p="${t.dataset.p}"]`, propsBox).forEach(x => { if (x !== t && x.type !== "textarea") x.value = v; });
+    if (t.type === "range" && t.nextElementSibling?.classList.contains("muted")) t.nextElementSibling.textContent = v;
+    renderPoster();
+  }
+  if (t.dataset.pk && el) { el[t.dataset.pk] = Math.max(0, (parseFloat(t.value) || 0) / 100); renderPoster(); }
+  if (t.dataset.colorinput) { applyColor(t.dataset.colorinput, t.value.toUpperCase(), false); }
+});
+propsBox.addEventListener("change", e => {
+  if (e.target.matches("[data-p],[data-pk],[data-colorinput]") && PSNAP && PSNAP !== snapshot()) { pushUndo(PSNAP); PSNAP = null; save(); renderProps(); }
+});
+function applyColor(target, hex, commit=true) {
+  const P = S.poster; if (!P) return;
+  if (commit) pushUndo();
+  if (target === "bg") P.background.color = hex; else { const el = getEl(SEL); if (el) el.color = hex; }
+  renderPoster(); if (commit) { renderProps(); save(); }
+}
+propsBox.addEventListener("click", async e => {
+  const chip = e.target.closest("[data-color]");
+  if (chip) return applyColor(chip.closest("[data-colorfor]").dataset.colorfor, chip.dataset.color);
+  const pv = e.target.closest("[data-pv]");
+  if (pv) { const [k, v] = pv.dataset.pv.split(":"); pushUndo(); getEl(SEL)[k] = k === "font_weight" ? +v : v; renderPoster(); renderProps(); save(); return; }
+  const b = e.target.closest("[data-pact]"); if (!b) return;
+  const a = b.dataset.pact;
+  if (a === "regen") return regenBackground();
+  if (a === "nobg") { pushUndo(); S.poster.background.image = null; renderPoster(); renderProps(); save(); return; }
+  if (a === "edit") return editByWords($("#editInstr").value);
+  act(a);
+});
+propsBox.addEventListener("change", async e => {
+  if (e.target.dataset.pactFile !== "bgfile") return;
+  const f = e.target.files[0]; if (!f) return;
+  try { const up = await api("/api/upload", {name:f.name, data:await readFile(f), kind:"background"}); pushUndo(); S.poster.background.image = up.url; S.poster.background.provider = "upload"; renderPoster(); renderProps(); save(); }
+  catch (err) { toast(err.message, "err"); }
+});
+async function editByWords(text) {
+  text = (text || "").trim(); if (!text) return toast("先写一句修改要求。", "warn");
+  busy(true, ["正在按你的要求改版式…"]);
+  try { const r = await api("/api/edit", {poster:S.poster, instruction:text}); pushUndo(); S.poster = r.poster; renderPoster(); renderProps(); save(); toast("已修改：" + (r.poster.last_edit || text)); }
+  catch (e) { toast(e.message, "err"); }
+  busy(false);
+}
+
+/* ---------- 导出 ---------- */
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("背景图读取失败")); i.src = src; }); }
+function wrapLines(ctx, text, maxW) {
+  const out = [];
+  for (const para of String(text).split("\n")) {
+    const toks = para.match(/[A-Za-z0-9’'".,:;!?%&@#\/()\-]+|\s+|[\s\S]/gu) || [""];
+    let line = "";
+    for (let tok of toks) {
+      if (ctx.measureText(line + tok).width <= maxW || !line) {
+        if (!line && ctx.measureText(tok).width > maxW && tok.length > 1) { for (const ch of tok) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } continue; }
+        line += tok;
+      } else { out.push(line.replace(/\s+$/, "")); line = tok.replace(/^\s+/, ""); }
+    }
+    out.push(line);
+  }
+  return out;
+}
+function setFont(ctx, e) {
+  ctx.font = `${e.font_weight} ${e.font_size}px ${FONTS[e.font_family] || FONTS.sans}`;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = (e.letter_spacing * e.font_size) + "px";
+}
+function drawCover(ctx, img, W, H) {
+  const s = Math.max(W / img.width, H / img.height), w = img.width * s, h = img.height * s;
+  ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+}
+async function exportPNG() {
+  const P = S.poster; if (!P) return;
+  try {
+    await document.fonts.ready;
+    const c = document.createElement("canvas"); c.width = P.width; c.height = P.height;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = P.background.color; ctx.fillRect(0, 0, P.width, P.height);
+    if (P.background.image) drawCover(ctx, await loadImg(P.background.image), P.width, P.height);
+    for (const e of P.elements) {
+      const x = e.x * P.width, y = e.y * P.height, w = e.w * P.width, h = e.h * P.height;
+      if (e.type === "rect") { ctx.globalAlpha = e.opacity; ctx.fillStyle = e.color; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1; continue; }
+      setFont(ctx, e); ctx.fillStyle = e.color; ctx.textBaseline = "top";
+      ctx.textAlign = e.align === "center" ? "center" : e.align === "right" ? "right" : "left";
+      const tx = e.align === "center" ? x + w / 2 : e.align === "right" ? x + w : x;
+      const lh = e.font_size * e.line_height; let ty = y + (lh - e.font_size) / 2;
+      for (const line of wrapLines(ctx, e.text, w)) { ctx.fillText(line, tx, ty); ty += lh; }
+    }
+    c.toBlob(b => download(b, `poster-${Date.now()}.png`), "image/png");
+    toast("PNG 已导出。");
+  } catch (e) { toast("导出失败：" + e.message, "err"); }
+}
+async function toDataURL(url) { const b = await (await fetch(url)).blob(); return await readFile(b); }
+async function exportSVG() {
+  const P = S.poster; if (!P) return;
+  try {
+    const ctx = document.createElement("canvas").getContext("2d");
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${P.width}" height="${P.height}" viewBox="0 0 ${P.width} ${P.height}">\n<rect width="100%" height="100%" fill="${P.background.color}"/>\n`;
+    if (P.background.image) s += `<image href="${await toDataURL(P.background.image)}" x="0" y="0" width="${P.width}" height="${P.height}" preserveAspectRatio="xMidYMid slice"/>\n`;
+    for (const e of P.elements) {
+      const x = e.x * P.width, y = e.y * P.height, w = e.w * P.width, h = e.h * P.height;
+      if (e.type === "rect") { s += `<rect id="${esc(e.id)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${e.color}" opacity="${e.opacity}"/>\n`; continue; }
+      setFont(ctx, e);
+      const anchor = e.align === "center" ? "middle" : e.align === "right" ? "end" : "start";
+      const tx = e.align === "center" ? x + w / 2 : e.align === "right" ? x + w : x;
+      const lh = e.font_size * e.line_height; let base = y + (lh - e.font_size) / 2 + e.font_size * 0.86;
+      s += `<g id="${esc(e.id)}" font-family='${FONTS[e.font_family]}' font-size="${e.font_size}" font-weight="${e.font_weight}" fill="${e.color}" text-anchor="${anchor}" letter-spacing="${(e.letter_spacing * e.font_size).toFixed(2)}">\n`;
+      for (const line of wrapLines(ctx, e.text, w)) { s += `  <text x="${tx.toFixed(1)}" y="${base.toFixed(1)}" xml:space="preserve">${esc(line)}</text>\n`; base += lh; }
+      s += `</g>\n`;
+    }
+    s += `</svg>`;
+    download(new Blob([s], {type:"image/svg+xml"}), `poster-${Date.now()}.svg`);
+    toast("SVG 已导出，可以在 Illustrator 或 Figma 里继续编辑。");
+  } catch (e) { toast("导出失败：" + e.message, "err"); }
+}
+
+/* ====================== 对话 ====================== */
+function md(s) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+}
+function renderChat(typing=false) {
+  const log = $("#chatLog");
+  if (!S.chat.length && !typing) {
+    log.innerHTML = `<div class="msg assistant"><div class="body">你好，我是海报 Agent。先在左边上传几张参考海报，我会把它们的风格拆解出来；然后告诉我海报要写什么、做多大，我来生成一版可以直接编辑的海报。</div></div>`;
+  } else {
+    log.innerHTML = S.chat.map(m => {
+      if (m.role === "user") return `<div class="msg user">${esc(m.text)}</div>`;
+      if (m.role === "error") return `<div class="msg error">${esc(m.text)}</div>`;
+      const steps = (m.steps || []).map(s => `<li class="${s.ok ? "" : "bad"}">${esc(s.label)}</li>`).join("");
+      return `<div class="msg assistant">${steps ? `<ul class="steps">${steps}</ul>` : ""}<div class="body">${md(m.text)}</div></div>`;
+    }).join("") + (typing ? `<div class="typing">Agent 正在思考和调用工具…</div>` : "");
+  }
+  log.scrollTop = log.scrollHeight;
+}
+function renderSugg() {
+  let s;
+  if (!S.references.length) s = ["我想做一张展览海报", "帮我做一张音乐节海报，3:4 竖版"];
+  else if (!S.poster) s = ["分析一下参考图的风格", "在参考库里找相似的海报", "这属于什么流派？", "按这个风格生成一版"];
+  else s = ["标题再大一点", "整体换成暖色调", "把时间地点移到底部", "换一张背景，更简洁"];
+  $("#sugg").innerHTML = s.map(t => `<button type="button">${esc(t)}</button>`).join("");
+}
+$("#sugg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) sendChat(b.textContent); });
+$("#chatForm").addEventListener("submit", e => { e.preventDefault(); const t = $("#chatInput").value.trim(); if (t) { $("#chatInput").value = ""; sendChat(t); } });
+$("#chatInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#chatForm").requestSubmit(); } });
+let CHATTING = false;
+async function sendChat(text) {
+  if (CHATTING) return; CHATTING = true;
+  S.chat.push({role:"user", text}); renderChat(true); showRight("chat");
+  try {
+    const r = await api("/api/chat", {text, history:S.history, state:payloadState()});
+    S.history = r.history;
+    const st = r.state || {};
+    if (st.brief) { S.brief = st.brief; renderBrief(); }
+    if (st.retrieved) S.retrieved = st.retrieved;
+    if (st.lineage) S.lineage = st.lineage;
+    renderRetrieved();
+    if (st.poster_changed && st.poster) setPoster(st.poster);
+    S.chat.push({role:"assistant", text:r.reply, steps:r.steps});
+  } catch (e) { S.chat.push({role:"error", text:e.message}); }
+  CHATTING = false; renderChat(); renderGate(); save();
+}
+
+/* ====================== 参考库页 ====================== */
+let LIB = {records:[], meta:{}, library:""}; let JOB = null;
+async function loadLibrary() {
+  await refreshStatus();
+  const names = [...new Set([...(STATUS.data_libraries || []), ...(STATUS.libraries || []).map(l => l.name)])];
+  const sel = $("#libSel"), cur = sel.value || names[0] || "mine";
+  sel.innerHTML = (names.length ? names : ["mine"]).map(n => `<option${n === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+  const built = (STATUS.libraries || []).find(l => l.name === sel.value);
+  $("#libStat").innerHTML = built
+    ? `已建库：<b>${built.count}</b> 张，<b>${built.profiled ?? 0}</b> 张有风格档案<br>建库时间：${esc(built.built_at || "")}<br>类别：${esc(Object.entries(built.categories || {}).map(([k, v]) => `${k} ${v}`).join("，"))}<br>知识库：${STATUS.knowledge ? `<b>${STATUS.knowledge}</b> 条` : "未建"}`
+    : `这个库还没建。把海报放进 datasets/posters/${esc(sel.value)}/ 后，点下面的“检查文件夹和 CSV”。<br>知识库：${STATUS.knowledge ? `<b>${STATUS.knowledge}</b> 条` : "未建"}`;
+  fillFilters(built);
+  if (built) {
+    try { LIB = await api("/api/library?library=" + encodeURIComponent(sel.value)); renderLibGrid(LIB.records, `共 ${LIB.records.length} 张`); }
+    catch (e) { toast(e.message, "err"); }
+  } else { LIB = {records:[]}; renderLibGrid([], "还没有可浏览的海报。"); }
+}
+$("#libSel").onchange = loadLibrary;
+function fillFilters(built) {
+  $("#libCat").innerHTML = `<option value="">全部类别</option>` + Object.keys(built?.categories || {}).map(c => `<option>${esc(c)}</option>`).join("");
+  $("#libAspect").innerHTML = `<option value="">全部画幅</option>` + (STATUS.aspects || []).map(a => `<option value="${esc(a)}">${esc(ASPECT_NAMES[a] || a)}</option>`).join("");
+  $("#libTemp").innerHTML = `<option value="">全部冷暖</option>` + (STATUS.temperatures || []).map(t => `<option>${esc(t)}</option>`).join("");
+}
+function renderLibGrid(items, head) {
+  $("#libHead").textContent = head || "";
+  $("#libGrid").innerHTML = items.map((r, i) => `<button class="card" data-card="${i}"><img loading="lazy" src="${esc(r.url)}" alt="">
+    <div><div class="t">${r.score !== undefined ? `<span class="score">${(+r.score).toFixed(2)}</span>` : ""}${esc(r.title || r.file)}</div><div class="s">${esc(r["出处"])}</div><div class="s">${esc(r.category)}，${esc(ASPECT_NAMES[r.aspect] || r.aspect)}</div></div></button>`).join("");
+  $("#libGrid").onclick = e => { const c = e.target.closest("[data-card]"); if (c) openDetail(items[+c.dataset.card]); };
+}
+async function libSearch(extra) {
+  try {
+    const res = await api("/api/search", Object.assign({library:$("#libSel").value, category:$("#libCat").value, aspect:$("#libAspect").value, temperature:$("#libTemp").value, top_k:12}, extra));
+    const info = `${res.mode || ""}，${res.results.length} 张结果；主通道最高分 ${res.best_raw_score ?? "—"}${res.threshold != null ? `，阈值 ${res.threshold}` : ""}${res.message ? "。" + res.message : ""}${res.note ? "。" + res.note : ""}`;
+    renderLibGrid(res.results, info);
+  } catch (e) { toast(e.message, "err"); }
+}
+$("#libSearch").addEventListener("submit", e => { e.preventDefault(); const q = $("#libQuery").value.trim(); if (!q) return toast("先输入要搜的风格描述。", "warn"); libSearch({query_text:q}); });
+$("#libImage").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { const up = await api("/api/upload", {name:f.name, data:await readFile(f)}); libSearch({ref_id:up.id}); } catch (err) { toast(err.message, "err"); }
+});
+$("#libReset").onclick = () => renderLibGrid(LIB.records || [], `共 ${(LIB.records || []).length} 张`);
+$("#jobs").addEventListener("click", async e => {
+  const b = e.target.closest("[data-job]"); if (!b) return;
+  if (JOB) return toast("已有任务在运行，请等它结束。", "warn");
+  try {
+    const r = await api("/api/jobs", {kind:b.dataset.job, library:$("#libSel").value});
+    JOB = {id:r.job.id, n:0}; $("#jobLog").textContent = ""; $$("#jobs .btn").forEach(x => x.disabled = true); pollJob();
+  } catch (err) { toast(err.message, "err"); }
+});
+async function pollJob() {
+  try {
+    const r = await api(`/api/jobs/${JOB.id}?since=${JOB.n}`);
+    JOB.n += r.lines.length;
+    if (r.lines.length) { const log = $("#jobLog"); log.textContent += r.lines.join("\n") + "\n"; log.scrollTop = log.scrollHeight; }
+    if (r.status === "running") return setTimeout(pollJob, 800);
+    toast(r.status === "done" ? `${r.label}：完成` : `${r.label}：出错了，看日志里的提示`, r.status === "done" ? "" : "err");
+  } catch (e) { toast(e.message, "err"); }
+  JOB = null; $$("#jobs .btn").forEach(x => x.disabled = false); loadLibrary();
+}
+
+/* ====================== 详情弹窗 ====================== */
+function openDetail(r) {
+  const p = r.profile || r;
+  const rows = [["概括","summary"],["版式","layout"],["层级","hierarchy"],["字体","typography"],["图形","imagery"],["留白","whitespace"]].filter(([, k]) => p[k]).map(([l, k]) => `<dt>${l}</dt><dd>${esc(p[k])}</dd>`).join("");
+  const tags = (p.style_tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+  $("#modalBox").innerHTML = `<img src="${esc(r.url)}" alt="">
+    <div class="info"><h2>${esc(r.title || r.file)}</h2>
+      <p class="muted">${esc(r["出处"] || "")}</p>
+      <p>${esc(r.category || "")}，${esc(ASPECT_NAMES[r.aspect] || r.aspect || "")}，${esc(r.temperature || "")}${r.score !== undefined ? `<br>相似度 ${(+r.score).toFixed(3)}（图像 ${r.image_sim ?? "—"}，文本 ${r.text_sim ?? "—"}）` : ""}</p>
+      <div class="chips">${(r.palette || []).map(c => chipHTML(c)).join("")}</div>
+      ${tags ? `<div class="tags">${tags}</div>` : ""}
+      <details class="prof" open><summary>风格档案</summary><dl>${rows || "<dd>没有档案</dd>"}</dl></details>
+    </div>`;
+  $("#modal").hidden = false;
+}
+$("#modalClose").onclick = () => $("#modal").hidden = true;
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") $("#modal").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#modal").hidden) $("#modal").hidden = true; });
+
+/* ====================== 设置页 ====================== */
+const PRESETS = {
+  openrouter: {OPENAI_BASE_URL:"https://openrouter.ai/api/v1", VISION_MODEL:"openai/gpt-4o-mini", CHAT_MODEL:"openai/gpt-4o-mini", TEXT_EMBED_MODEL:"openai/text-embedding-3-small", EMBED_BATCH:"10", OPENROUTER_IMAGE_MODEL:"google/gemini-2.5-flash-image"},
+  openai: {OPENAI_BASE_URL:"", VISION_MODEL:"gpt-4o-mini", CHAT_MODEL:"gpt-4o-mini", TEXT_EMBED_MODEL:"text-embedding-3-small", EMBED_BATCH:"10"},
+  dashscope: {OPENAI_BASE_URL:"https://dashscope.aliyuncs.com/compatible-mode/v1", VISION_MODEL:"qwen-vl-max", CHAT_MODEL:"qwen-plus", TEXT_EMBED_MODEL:"text-embedding-v4", EMBED_BATCH:"10"}
+};
+async function loadSettings() {
+  try {
+    const r = await api("/api/settings"), f = $("#settingsForm");
+    for (const [k, v] of Object.entries(r.values)) if (f.elements[k]) f.elements[k].value = v;
+    const base = r.values.OPENAI_BASE_URL || "";
+    const preset = base.includes("openrouter.ai") ? "openrouter" : base.includes("dashscope") ? "dashscope" : "openai";
+    f.querySelector(`input[name=preset][value=${preset}]`).checked = true;
+  } catch (e) { toast(e.message, "err"); }
+}
+$("#settingsForm").addEventListener("change", e => {
+  if (e.target.name !== "preset") return;
+  const f = $("#settingsForm");
+  f.elements.OPENAI_API_KEY.value = "";
+  f.elements.IMAGE_GEN_PROVIDER.value = "local";
+  $("#settingsMsg").textContent = "请填写所选服务的密钥。背景暂用本地占位，可按需改成自动。";
+  for (const [k, v] of Object.entries(PRESETS[e.target.value])) f.elements[k].value = v;
+});
+$("#settingsForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, values = {};
+  for (const el of f.elements) if (el.name && el.name !== "preset") values[el.name] = el.value;
+  try { await api("/api/settings", {values}); $("#settingsMsg").textContent = "设置已保存，立即生效。"; toast("设置已保存。"); refreshStatus(); loadSettings(); }
+  catch (err) { toast(err.message, "err"); }
+});
+
+/* ====================== 启动 ====================== */
+(async function init() {
+  await refreshStatus();
+  renderBrief(); renderRefs(); renderRetrieved(); renderChat(); renderPoster(); renderProps(); renderSugg();
+})();
+</script>
+</body>
+</html>
